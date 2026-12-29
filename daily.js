@@ -42,7 +42,8 @@ async function showToday() {
   if (!preview) await fetch('today.json', {cache: 'no-store'}).then(r => r.json()).then(w => {
     const now = new Date(), pad = n => String(n).padStart(2, '0');
     if (w.date === `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`) {
-      set('d-wish', `${w.en} ${w.ur}`);
+      set('d-wish', w.en);
+      set('d-wish-ur', w.ur);
       // Gemini's choice applies only on ordinary days, and only from our own list.
       if (title === 'Today’s ayah' && DAILY.includes(w.ref)) {
         ref = w.ref;
