@@ -8,7 +8,7 @@ const DAILY = ['2:201','2:286','3:8','20:25','20:114','94:5','13:28','2:153','65
 
 // "month-day" in the Islamic calendar
 const SPECIAL = {
- '1-1':['Islamic New Year','9:36'], '1-10':['Ashura','2:153'],
+ '1-1':['Islamic New Year','10:5'], '1-10':['Ashura','2:153'],
  '3-12':['12 Rabi al-Awwal','21:107'], '7-27':['27 Rajab','17:1'],
  '8-15':['15 Shaban','39:53'], '9-1':['First of Ramadan','2:183'],
  '9-27':['27th of Ramadan','97:3'], '10-1':['Eid Mubarak (Eid al-Fitr)','2:185'],
@@ -35,13 +35,21 @@ function pickFor(date) {
 
 async function showToday() {
   const preview = new URLSearchParams(location.search).get('date');
-  const {title, ref, wish} = pickFor(preview ? new Date(preview + 'T12:00') : new Date());
+  let {title, ref, wish} = pickFor(preview ? new Date(preview + 'T12:00') : new Date());
   const set = (id, text) => document.getElementById(id).textContent = text;
   set('d-title', title); set('d-wish', wish); set('d-ref', 'Quran ' + ref);
   document.getElementById('d-ref').href = 'https://quran.com/' + ref.replace(':', '/');
-  if (!preview) fetch('today.json', {cache: 'no-store'}).then(r => r.json()).then(w => {
+  if (!preview) await fetch('today.json', {cache: 'no-store'}).then(r => r.json()).then(w => {
     const now = new Date(), pad = n => String(n).padStart(2, '0');
-    if (w.date === `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`) set('d-wish', `${w.en} ${w.ur}`);
+    if (w.date === `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`) {
+      set('d-wish', `${w.en} ${w.ur}`);
+      // Gemini's choice applies only on ordinary days, and only from our own list.
+      if (title === 'Today’s ayah' && DAILY.includes(w.ref)) {
+        ref = w.ref;
+        set('d-ref', 'Quran ' + ref);
+        document.getElementById('d-ref').href = 'https://quran.com/' + ref.replace(':', '/');
+      }
+    }
   }).catch(() => {});
   try {
     const res = await fetch(`https://api.alquran.cloud/v1/ayah/${ref}/editions/quran-uthmani,ur.jalandhry,en.pickthall`);
